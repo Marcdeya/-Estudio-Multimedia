@@ -76,6 +76,7 @@ Escanejar el QR amb Expo Go (Android) o prémer `a` per obrir-la a l'emulador d'
 | Rotar 90° + 800 px | ✅ | | 800 × 600 px (s'intercanvien amplada i alçada) |
 | Cadena completa: retall → 90° → mirall → 400 px, WebP 0.6 | ✅ | | 400 × 400 px, 2 KB (7 %), dimensions validades |
 | Retallar + ampliar a 1600 px | ✅ | | Error controlat: després del retall només fa 1440 px |
+| Comparar formats (800 px, q 0.8) | ✅ | | JPEG 11 KB · PNG 13 KB · WebP 4 KB → recomana WebP |
 
 
 ### Captures F1
@@ -101,6 +102,10 @@ Imatge original: 1440 × 1920 px, 29 KB.
 
 
 ![Cadena de transformacions](docs/captures/f2_cadena.png)
+
+
+![Comparativa de formats](docs/captures/f2_comparativa.png)
+
 **Conclusions:**
 1. **La resolució redueix més la mida que la qualitat.** Passar de 800 a 400 px redueix un 55 % (11 → 5 KB), mentre que baixar la qualitat de 0.8 a 0.4 només un 18 % (11 → 9 KB) i empitjora més la imatge. Reduir l'amplada a la meitat deixa una quarta part dels píxels.
 2. **WebP és el format més lleuger** (3 KB, menys d'un terç que JPEG amb qualitat similar): és el millor per a imatges que s'envien per xarxa. **PNG és el més pesat** perquè no té pèrdua: és adequat per a icones, captures o imatges amb transparència, no per a fotografies.

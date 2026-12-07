@@ -31,6 +31,13 @@ const SI_NO = [
   { etiqueta: 'Sí', valor: true },
 ];
 
+// Per quin ús és adequat cada format (justificació, CA c)
+const US_FORMAT = {
+  [SaveFormat.JPEG]: 'fotografies; compatible amb tot arreu',
+  [SaveFormat.PNG]: 'icones, captures i imatges amb transparència (sense pèrdua)',
+  [SaveFormat.WEBP]: 'fotos per a la xarxa; el més lleuger',
+};
+
 function midaEnKB(uri) {
   try {
     const fitxer = new File(uri);
@@ -42,6 +49,13 @@ function midaEnKB(uri) {
 
 function nomFormat(valor) {
   return FORMATS.find((f) => f.valor === valor)?.etiqueta ?? valor;
+}
+
+// Error de validació: el missatge ja és comprensible per a l'usuari
+function errorValidacio(text) {
+  const e = new Error(text);
+  e.validacio = true;
+  return e;
 }
 
 // Fila de botons per triar una opció
@@ -73,10 +87,10 @@ export default function ProcessarScreen({ imatge }) {
   const [format, setFormat] = useState(SaveFormat.JPEG);
   const [qualitat, setQualitat] = useState(0.8);
   const [resultats, setResultats] = useState([]);
+  const [comparativa, setComparativa] = useState(null);
   const [ocupat, setOcupat] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null); // { text, reintentar }
 
-  // Sense imatge no hi ha res a processar
   if (!imatge) {
     return (
       <View style={styles.contenidor}>
@@ -88,82 +102,107 @@ export default function ProcessarScreen({ imatge }) {
 
   const kbOriginal = imatge.fileSize ? Math.round(imatge.fileSize / 1024) : midaEnKB(imatge.uri);
 
-  // F2 · Cadena de transformacions: retallar → rotar → mirall → redimensionar → desar
-  async function processar() {
-    setError('');
-
+  // Construeix la cadena retallar → rotar → mirall → redimensionar
+  // i calcula les dimensions esperades per validar-les després.
+  function prepararCadena() {
     if (!new File(imatge.uri).exists) {
-      setError('La imatge original ja no existeix (la memòria cau s\'ha buidat). Torna-la a triar o desa\'n una còpia.');
-      return;
+      throw errorValidacio('La imatge original ja no existeix (la memòria cau s\'ha buidat). Torna-la a triar o desa\'n una còpia.');
     }
 
+    const context = ImageManipulator.manipulate(imatge.uri);
+    const passos = [];
+    let w = imatge.width;
+    let h = imatge.height;
+
+    if (retallar) {
+      const costat = Math.min(w, h);
+      const originX = Math.floor((w - costat) / 2);
+      const originY = Math.floor((h - costat) / 2);
+      if (originX < 0 || originY < 0 || originX + costat > w || originY + costat > h) {
+        throw errorValidacio('El retall surt fora de la imatge.');
+      }
+      context.crop({ originX, originY, width: costat, height: costat });
+      w = costat;
+      h = costat;
+      passos.push(`retall ${costat}×${costat}`);
+    }
+
+    if (rotacio !== 0) {
+      context.rotate(rotacio);
+      if (rotacio % 180 !== 0) [w, h] = [h, w];
+      passos.push(`rotació ${rotacio}°`);
+    }
+
+    if (mirall) {
+      context.flip(FlipType.Horizontal);
+      passos.push('mirall');
+    }
+
+    if (amplada) {
+      if (amplada > w) {
+        throw errorValidacio(`No es pot ampliar: després dels passos anteriors la imatge fa ${w} px d'amplada.`);
+      }
+      context.resize({ width: amplada });
+      h = Math.round((h * amplada) / w);
+      w = amplada;
+      passos.push(`amplada ${amplada} px`);
+    }
+
+    return { context, w, passos: passos.length > 0 ? passos.join(' → ') : 'sense transformacions' };
+  }
+
+  function crearResultat(desada, formatResultat, cadena) {
+    return {
+      id: `${Date.now()}-${formatResultat}`,
+      uri: desada.uri,
+      width: desada.width,
+      height: desada.height,
+      format: formatResultat,
+      qualitat: formatResultat === SaveFormat.PNG ? null : qualitat,
+      kb: midaEnKB(desada.uri),
+      passos: cadena.passos,
+      valida: desada.width === cadena.w, // validació del resultat
+    };
+  }
+
+  function gestionarError(e, reintentar) {
+    const text = e.validacio ? e.message : `No s'ha pogut processar la imatge: ${e.message}`;
+    setError({ text, reintentar });
+  }
+
+  // Desa la imatge en el format triat
+  async function processar() {
+    setError(null);
     setOcupat(true);
     try {
-      const context = ImageManipulator.manipulate(imatge.uri);
-      const passos = [];
-      // Anam calculant les dimensions per validar cada pas
-      let w = imatge.width;
-      let h = imatge.height;
-
-      // 1 · Retallar un quadrat centrat (demo 2b)
-      if (retallar) {
-        const costat = Math.min(w, h);
-        const originX = Math.floor((w - costat) / 2);
-        const originY = Math.floor((h - costat) / 2);
-        if (originX < 0 || originY < 0 || originX + costat > w || originY + costat > h) {
-          throw new Error('el retall surt fora de la imatge');
-        }
-        context.crop({ originX, originY, width: costat, height: costat });
-        w = costat;
-        h = costat;
-        passos.push(`retall ${costat}×${costat}`);
-      }
-
-      // 2 · Rotar: a 90° i 270° s'intercanvien amplada i alçada
-      if (rotacio !== 0) {
-        context.rotate(rotacio);
-        if (rotacio % 180 !== 0) [w, h] = [h, w];
-        passos.push(`rotació ${rotacio}°`);
-      }
-
-      // 3 · Mirall horitzontal
-      if (mirall) {
-        context.flip(FlipType.Horizontal);
-        passos.push('mirall');
-      }
-
-      // 4 · Redimensionar (validam amb l'amplada que queda després dels passos anteriors)
-      if (amplada) {
-        if (amplada > w) {
-          setError(`No es pot ampliar: després dels passos anteriors la imatge fa ${w} px d'amplada.`);
-          return;
-        }
-        context.resize({ width: amplada });
-        h = Math.round((h * amplada) / w);
-        w = amplada;
-        passos.push(`amplada ${amplada} px`);
-      }
-
-      const render = await context.renderAsync();
+      const cadena = prepararCadena();
+      const render = await cadena.context.renderAsync();
       const desada = await render.saveAsync({ format, compress: qualitat });
-
-      // 5 · Validar el resultat: l'amplada ha de ser l'esperada
-      const valida = desada.width === w;
-
-      const nou = {
-        id: Date.now().toString(),
-        uri: desada.uri,
-        width: desada.width,
-        height: desada.height,
-        format,
-        qualitat: format === SaveFormat.PNG ? null : qualitat,
-        kb: midaEnKB(desada.uri),
-        passos: passos.length > 0 ? passos.join(' → ') : 'sense transformacions',
-        valida,
-      };
-      setResultats((anteriors) => [nou, ...anteriors]);
+      setResultats((anteriors) => [crearResultat(desada, format, cadena), ...anteriors]);
     } catch (e) {
-      setError(`No s'ha pogut processar la imatge: ${e.message}`);
+      gestionarError(e, processar);
+    } finally {
+      setOcupat(false);
+    }
+  }
+
+  // Genera la mateixa imatge en JPEG, PNG i WebP per comparar mides
+  async function compararFormats() {
+    setError(null);
+    setOcupat(true);
+    try {
+      const cadena = prepararCadena();
+      const render = await cadena.context.renderAsync(); // es renderitza una sola vegada
+      const nous = [];
+      for (const f of FORMATS) {
+        const desada = await render.saveAsync({ format: f.valor, compress: qualitat });
+        nous.push(crearResultat(desada, f.valor, cadena));
+      }
+      const millor = nous.reduce((a, b) => ((b.kb ?? Infinity) < (a.kb ?? Infinity) ? b : a));
+      setComparativa({ resultats: nous, millor });
+      setResultats((anteriors) => [...nous, ...anteriors]);
+    } catch (e) {
+      gestionarError(e, compararFormats);
     } finally {
       setOcupat(false);
     }
@@ -193,16 +232,41 @@ export default function ProcessarScreen({ imatge }) {
         desactivat={ocupat || format === SaveFormat.PNG}
       />
 
-      <Pressable style={[styles.boto, ocupat && styles.desactivat]} onPress={processar} disabled={ocupat}>
-        {ocupat ? <ActivityIndicator color="#fff" /> : <Text style={styles.textBoto}>Processar</Text>}
-      </Pressable>
+      <View style={styles.fila}>
+        <Pressable style={[styles.boto, ocupat && styles.desactivat]} onPress={processar} disabled={ocupat}>
+          {ocupat ? <ActivityIndicator color="#fff" /> : <Text style={styles.textBoto}>Processar</Text>}
+        </Pressable>
+        <Pressable style={[styles.boto, styles.botoSecundari, ocupat && styles.desactivat]} onPress={compararFormats} disabled={ocupat}>
+          <Text style={styles.textBoto}>Comparar formats</Text>
+        </Pressable>
+      </View>
 
-      {error !== '' && (
+      {error && (
         <View style={styles.error}>
-          <Text style={styles.textError}>{error}</Text>
-          <Pressable style={styles.botoPetit} onPress={processar}>
+          <Text style={styles.textError}>{error.text}</Text>
+          <Pressable style={styles.botoPetit} onPress={error.reintentar}>
             <Text style={styles.textBoto}>Reintentar</Text>
           </Pressable>
+        </View>
+      )}
+
+      {comparativa && (
+        <View style={styles.comparativa}>
+          <Text style={styles.subtitol}>Comparativa de formats</Text>
+          {comparativa.resultats.map((r) => (
+            <Text key={r.id}>
+              {nomFormat(r.format)}: {r.kb ?? '?'} KB
+              {r.kb && kbOriginal ? ` (${Math.round((r.kb / kbOriginal) * 100)} %)` : ''}
+            </Text>
+          ))}
+          <Text style={styles.negreta}>
+            Més lleuger: {nomFormat(comparativa.millor.format)} ({comparativa.millor.kb} KB)
+          </Text>
+          {FORMATS.map((f) => (
+            <Text key={f.valor} style={styles.passos}>
+              · {f.etiqueta}: {US_FORMAT[f.valor]}
+            </Text>
+          ))}
         </View>
       )}
 
@@ -210,7 +274,7 @@ export default function ProcessarScreen({ imatge }) {
         <View style={styles.resultats}>
           <View style={styles.capcalera}>
             <Text style={styles.subtitol}>Resultats ({resultats.length})</Text>
-            <Pressable onPress={() => setResultats([])}>
+            <Pressable onPress={() => { setResultats([]); setComparativa(null); }}>
               <Text style={styles.enllac}>Esborrar</Text>
             </Pressable>
           </View>
@@ -253,12 +317,14 @@ const styles = StyleSheet.create({
   opcioActiva: { backgroundColor: '#1e6fd9' },
   textActiu: { color: '#fff', fontWeight: '600' },
   desactivat: { opacity: 0.4 },
-  boto: { backgroundColor: '#1e6fd9', padding: 12, borderRadius: 8, alignItems: 'center' },
+  boto: { flex: 1, backgroundColor: '#1e6fd9', padding: 12, borderRadius: 8, alignItems: 'center' },
+  botoSecundari: { backgroundColor: '#2e8b57' },
   botoPetit: { backgroundColor: '#b3261e', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, alignSelf: 'flex-start' },
   textBoto: { color: '#fff', fontWeight: '600' },
   error: { backgroundColor: '#fdecea', padding: 12, borderRadius: 8, gap: 8 },
   textError: { color: '#b3261e' },
   ok: { color: '#2e8b57' },
+  comparativa: { backgroundColor: '#e8f4ec', padding: 12, borderRadius: 8, gap: 4 },
   resultats: { gap: 10 },
   capcalera: { flexDirection: 'row', justifyContent: 'space-between' },
   enllac: { color: '#1e6fd9' },
