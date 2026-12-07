@@ -17,6 +17,7 @@ const PANTALLES = [
 export default function App() {
   const [pantalla, setPantalla] = useState('imatges');
   const [imatge, setImatge] = useState(null); 
+  const [notes, setNotes] = useState([]); // notes de veu (es conserven en canviar de pestanya)
 
   return (
     <SafeAreaView style={styles.app}>
@@ -36,7 +37,7 @@ export default function App() {
 
       {pantalla === 'imatges' && <ImatgesScreen imatge={imatge} setImatge={setImatge} />}
       {pantalla === 'processar' && <ProcessarScreen imatge={imatge} />}
-      {pantalla === 'audio' && <AudioScreen />}
+      {pantalla === 'audio' && <AudioScreen notes={notes} setNotes={setNotes} />}
       {pantalla === 'video' && <VideoScreen />}
     </SafeAreaView>
   );
