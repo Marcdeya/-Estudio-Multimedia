@@ -5,7 +5,7 @@ import FitxaImatge from '../components/FitxaImatge';
 
 export default function ImatgesScreen({ imatge, setImatge }) {
   const [missatge, setMissatge] = useState('');
-  const [error, setError] = useState(null); 
+  const [error, setError] = useState(null);
   const [ocupat, setOcupat] = useState(false);
 
   function mostrarError(text, reintentar, configuracio = false) {
@@ -25,13 +25,37 @@ export default function ImatgesScreen({ imatge, setImatge }) {
       setOcupat(true);
       const resultat = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
       if (resultat.canceled) {
-        setMissatge('Cap imatge seleccionada'); 
+        setMissatge('Cap imatge seleccionada');
         return;
       }
       setImatge({ ...resultat.assets[0], origen: 'galeria', desada: false });
       setMissatge('');
     } catch (e) {
       mostrarError(`No s'ha pogut obrir la galeria: ${e.message}`, triarDeGaleria);
+    } finally {
+      setOcupat(false);
+    }
+  }
+
+  async function ferFoto() {
+    setError(null);
+    const permis = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permis.granted) {
+      mostrarError('Permís de càmera denegat. Activa\'l per poder fer fotografies.',
+        ferFoto, !permis.canAskAgain);
+      return;
+    }
+    try {
+      setOcupat(true);
+      const resultat = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+      if (resultat.canceled) {
+        setMissatge('Cap foto feta');
+        return;
+      }
+      setImatge({ ...resultat.assets[0], origen: 'càmera', desada: false });
+      setMissatge('');
+    } catch (e) {
+      mostrarError(`Error de càmera: ${e.message}`, ferFoto);
     } finally {
       setOcupat(false);
     }
@@ -44,6 +68,9 @@ export default function ImatgesScreen({ imatge, setImatge }) {
       <View style={styles.fila}>
         <Pressable style={[styles.boto, ocupat && styles.desactivat]} onPress={triarDeGaleria} disabled={ocupat}>
           <Text style={styles.textBoto}>Galeria</Text>
+        </Pressable>
+        <Pressable style={[styles.boto, ocupat && styles.desactivat]} onPress={ferFoto} disabled={ocupat}>
+          <Text style={styles.textBoto}>Càmera</Text>
         </Pressable>
       </View>
 
