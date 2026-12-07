@@ -62,6 +62,7 @@ Escanejar el QR amb Expo Go (Android) o prémer `a` per obrir-la a l'emulador d'
 | Fer foto amb la càmera | ✅ | | Imatge amb origen "càmera" |
 | Cancel·lar la càmera | ✅ | | "Cap foto feta" |
 | Permís de càmera denegat | ✅ | | Missatge, Reintentar i Obrir configuració |
+| Desar còpia permanent | ✅ | | La imatge passa de la memòria cau a documents/imatges |
 
 
 ### Captures F1
@@ -74,6 +75,10 @@ Escanejar el QR amb Expo Go (Android) o prémer `a` per obrir-la a l'emulador d'
 |---|---|
 | ![Permisos](docs/captures/Permisos.png) | ![Permís denegat](docs/captures/permiso_denegado.png) |
 
+| Còpia permanent |
+|---|
+| ![Còpia permanent](docs/captures/copia_permanent.png) |
+
 
 ## 7. Problemes trobats
 
@@ -82,7 +87,9 @@ Escanejar el QR amb Expo Go (Android) o prémer `a` per obrir-la a l'emulador d'
 
 ## 8. Limitacions conegudes
 
-- (pendent)
+- La URI que retorna expo-image-picker és a la memòria cau i el sistema la pot esborrar; per això l'app permet desar-ne una còpia permanent a `documents/imatges`.
+- `fileSize` no sempre ve informat per l'image-picker; en aquest cas la mida es llegeix del fitxer amb `expo-file-system`.
+- Els textos de permís de `app.json` només es mostren en una development build, no a Expo Go.
 
 ## 9. Fonts i llicències dels recursos
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, Text, Image, Pressable, ScrollView, StyleSheet, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { File, Directory, Paths } from 'expo-file-system';
 import FitxaImatge from '../components/FitxaImatge';
 
 export default function ImatgesScreen({ imatge, setImatge }) {
@@ -61,6 +62,27 @@ export default function ImatgesScreen({ imatge, setImatge }) {
     }
   }
 
+  
+  function desarCopia() {
+    setError(null);
+    try {
+      const original = new File(imatge.uri);
+      if (!original.exists) throw new Error('el fitxer ja no és a la memòria cau');
+
+      const carpeta = new Directory(Paths.document, 'imatges');
+      if (!carpeta.exists) carpeta.create();
+
+      const extensio = imatge.uri.split('.').pop();
+      const desti = new File(carpeta, `img_${Date.now()}.${extensio}`);
+      original.copy(desti);
+
+      setImatge({ ...imatge, uri: desti.uri, desada: true });
+      setMissatge('Còpia desada a documents/imatges');
+    } catch (e) {
+      mostrarError(`No s'ha pogut desar la còpia: ${e.message}`, desarCopia);
+    }
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.contenidor}>
       <Text style={styles.titol}>Imatges</Text>
@@ -96,6 +118,11 @@ export default function ImatgesScreen({ imatge, setImatge }) {
         <>
           <Image source={{ uri: imatge.uri }} style={styles.imatge} resizeMode="contain" />
           <FitxaImatge imatge={imatge} />
+          {!imatge.desada && (
+            <Pressable style={[styles.boto, styles.botoSecundari]} onPress={desarCopia}>
+              <Text style={styles.textBoto}>Desar còpia permanent</Text>
+            </Pressable>
+          )}
         </>
       ) : (
         !missatge && !error && <Text style={styles.missatge}>Tria una imatge o fes una foto.</Text>
@@ -109,6 +136,7 @@ const styles = StyleSheet.create({
   titol: { fontSize: 22, fontWeight: 'bold' },
   fila: { flexDirection: 'row', gap: 10 },
   boto: { flex: 1, backgroundColor: '#1e6fd9', padding: 12, borderRadius: 8, alignItems: 'center' },
+  botoSecundari: { backgroundColor: '#2e8b57', flex: 0 },
   botoPetit: { backgroundColor: '#b3261e', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6 },
   desactivat: { opacity: 0.5 },
   textBoto: { color: '#fff', fontWeight: '600' },
