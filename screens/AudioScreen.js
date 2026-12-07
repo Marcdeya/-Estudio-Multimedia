@@ -7,6 +7,7 @@ import {
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
 } from 'expo-audio';
+import NotaVeu from '../components/NotaVeu';
 
 // 65000 ms → "1:05"
 export function formatTemps(millis) {
@@ -71,6 +72,9 @@ export default function AudioScreen({ notes, setNotes }) {
       setError({ text: `No s'ha pogut desar la gravació: ${e.message}`, reintentar: aturar });
     }
   }
+  function esborrarNota(id) {
+    setNotes((anteriors) => anteriors.filter((n) => n.id !== id));
+  }
 
   const gravant = estatGravadora.isRecording;
 
@@ -128,12 +132,7 @@ export default function AudioScreen({ notes, setNotes }) {
       {notes.length === 0 ? (
         <Text style={styles.missatge}>Encara no hi ha cap nota gravada.</Text>
       ) : (
-        notes.map((nota) => (
-          <View key={nota.id} style={styles.nota}>
-            <Text style={styles.negreta}>{nota.nom}</Text>
-            <Text>{formatTemps(nota.durada)}</Text>
-          </View>
-        ))
+                notes.map((nota) => <NotaVeu key={nota.id} nota={nota} onEsborrar={esborrarNota} />)
       )}
     </ScrollView>
   );

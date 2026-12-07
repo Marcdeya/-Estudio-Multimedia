@@ -77,6 +77,16 @@ Escanejar el QR amb Expo Go (Android) o prémer `a` per obrir-la a l'emulador d'
 | Cadena completa: retall → 90° → mirall → 400 px, WebP 0.6 | ✅ | | 400 × 400 px, 2 KB (7 %), dimensions validades |
 | Retallar + ampliar a 1600 px | ✅ | | Error controlat: després del retall només fa 1440 px |
 | Comparar formats (800 px, q 0.8) | ✅ | | JPEG 11 KB · PNG 13 KB · WebP 4 KB → recomana WebP |
+| Gravar nota de veu | ✅ | | Punt vermell, estat "Gravant" i comptador; en aturar apareix a la llista amb la durada |
+| Gravar dues notes | ✅ | | La més recent apareix a dalt |
+| Canviar de pestanya i tornar | ✅ | | Les notes es conserven (estat a App.js) |
+| Tocar Gravar dues vegades | ✅ | | No inicia una segona gravació |
+| Permís de micròfon denegat | ✅ | | Missatge, botó Gravar desactivat i Obrir configuració |
+| Reproduir una nota | ✅ | | Estat "Reproduint", barra de progrés i temps actual / durada |
+| Pausa i continuar | ✅ | | Es reprèn des del punt on s'havia aturat |
+| Reproduir de nou en acabar | ✅ | | Torna a començar des de 0:00 (seekTo(0)) |
+| Velocitat 2× | ✅ | | setPlaybackRate(2): la reproducció va el doble de ràpid |
+| Esborrar nota | ✅ | | Demana confirmació i esborra la nota i el fitxer .m4a |
 
 
 ### Captures F1
@@ -110,6 +120,16 @@ Imatge original: 1440 × 1920 px, 29 KB.
 1. **La resolució redueix més la mida que la qualitat.** Passar de 800 a 400 px redueix un 55 % (11 → 5 KB), mentre que baixar la qualitat de 0.8 a 0.4 només un 18 % (11 → 9 KB) i empitjora més la imatge. Reduir l'amplada a la meitat deixa una quarta part dels píxels.
 2. **WebP és el format més lleuger** (3 KB, menys d'un terç que JPEG amb qualitat similar): és el millor per a imatges que s'envien per xarxa. **PNG és el més pesat** perquè no té pèrdua: és adequat per a icones, captures o imatges amb transparència, no per a fotografies.
 
+### Captures F3
+
+| Gravant | Llista de notes | Permís denegat |
+|---|---|---|
+| ![Gravant](docs/captures/f3_gravant.png) | ![Notes](docs/captures/f3_notes.png) | ![Permís denegat](docs/captures/f3_permis_denegat.png) |
+
+| Reproduint | Esborrar |
+|---|---|
+| ![Reproduint](docs/captures/f3_reproduint.png) | ![Esborrar](docs/captures/f3_esborrar.png) |
+
 ## 7. Problemes trobats
 
 - `Unable to resolve "react-native-safe-area-context"`: la plantilla blank no l'inclou. Solució: `npx expo install react-native-safe-area-context`.
@@ -120,6 +140,8 @@ Imatge original: 1440 × 1920 px, 29 KB.
 - La URI que retorna expo-image-picker és a la memòria cau i el sistema la pot esborrar; per això l'app permet desar-ne una còpia permanent a `documents/imatges`.
 - `fileSize` no sempre ve informat per l'image-picker; en aquest cas la mida es llegeix del fitxer amb `expo-file-system`.
 - Els textos de permís de `app.json` només es mostren en una development build, no a Expo Go.
+- La llista de notes de veu es guarda en memòria (`useState` a App.js): es conserva en canviar de pestanya, però es perd si l'app es tanca o si Android la reinicia (per exemple, en retirar un permís). Els fitxers .m4a queden a la memòria cau.
+- El micròfon de l'emulador depèn de l'opció *Enable Host Microphone Access* i del micròfon del PC; la gravació amb so real s'ha de comprovar en dispositiu.
 
 ## 9. Fonts i llicències dels recursos
 
