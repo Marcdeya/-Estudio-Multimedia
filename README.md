@@ -7,6 +7,7 @@ Autor: Marc Deya Masdeu
 Aplicació React Native + Expo que integra imatges, processament d'imatges, àudio, vídeo i animacions.
 
 ## 1. Versions
+
 | Paquet | Versió |
 |---|---|
 | expo | ~58.1.1 |
@@ -48,7 +49,8 @@ Escanejar el QR amb Expo Go (Android) o prémer `a` per obrir-la a l'emulador d'
 ## 5. Funcionalitats
 
 - **F1 Imatges:** galeria, càmera, permisos, fitxa de la imatge i còpia permanent fora de la memòria cau.
-- **F2 Processament:** (pendent)
+- **F2 Processament:** cadena de transformacions (retall quadrat centrat → rotació → mirall → redimensionar) amb validació a cada pas i del resultat final; conversió a JPEG, PNG i WebP amb qualitat ajustable i comparativa de mides.
+
 - **F3 Àudio:** (pendent)
 - **F4 Vídeo:** (pendent)
 - **F5 Animacions:** (pendent)
@@ -63,6 +65,17 @@ Escanejar el QR amb Expo Go (Android) o prémer `a` per obrir-la a l'emulador d'
 | Cancel·lar la càmera | ✅ | | "Cap foto feta" |
 | Permís de càmera denegat | ✅ | | Missatge, Reintentar i Obrir configuració |
 | Desar còpia permanent | ✅ | | La imatge passa de la memòria cau a documents/imatges |
+| Redimensionar a 800 px i convertir a JPEG 0.8 | ✅ | | 800 × 1066 px, 11 KB (38 %) |
+| JPEG 0.4 | ✅ | | 9 KB (31 %) |
+| WebP 0.6 | ✅ | | 3 KB (10 %) |
+| PNG (sense pèrdua) | ✅ | | 13 KB (45 %) |
+| Redimensionar a 400 px, JPEG 0.8 | ✅ | | 400 × 533 px, 5 KB (17 %) |
+| Ampliar a 1600 px una imatge de 1440 px | ✅ | | Error controlat: "No es pot ampliar" |
+| Processar sense imatge | ✅ | | Missatge "Primer tria una imatge" |
+| Retallar quadrat + 800 px | ✅ | | 800 × 800 px, passos: retall 1440×1440 → amplada 800 px |
+| Rotar 90° + 800 px | ✅ | | 800 × 600 px (s'intercanvien amplada i alçada) |
+| Cadena completa: retall → 90° → mirall → 400 px, WebP 0.6 | ✅ | | 400 × 400 px, 2 KB (7 %), dimensions validades |
+| Retallar + ampliar a 1600 px | ✅ | | Error controlat: després del retall només fa 1440 px |
 
 
 ### Captures F1
@@ -79,6 +92,18 @@ Escanejar el QR amb Expo Go (Android) o prémer `a` per obrir-la a l'emulador d'
 |---|
 | ![Còpia permanent](docs/captures/copia_permanent.png) |
 
+
+### Comparativa de formats (F2)
+
+Imatge original: 1440 × 1920 px, 29 KB.
+
+![Resultats F2](docs/captures/f2_resultats.png)
+
+
+![Cadena de transformacions](docs/captures/f2_cadena.png)
+**Conclusions:**
+1. **La resolució redueix més la mida que la qualitat.** Passar de 800 a 400 px redueix un 55 % (11 → 5 KB), mentre que baixar la qualitat de 0.8 a 0.4 només un 18 % (11 → 9 KB) i empitjora més la imatge. Reduir l'amplada a la meitat deixa una quarta part dels píxels.
+2. **WebP és el format més lleuger** (3 KB, menys d'un terç que JPEG amb qualitat similar): és el millor per a imatges que s'envien per xarxa. **PNG és el més pesat** perquè no té pèrdua: és adequat per a icones, captures o imatges amb transparència, no per a fotografies.
 
 ## 7. Problemes trobats
 

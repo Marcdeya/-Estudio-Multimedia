@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, Image, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat, FlipType } from 'expo-image-manipulator';
 import { File } from 'expo-file-system';
 
 const AMPLADES = [
@@ -19,6 +19,16 @@ const QUALITATS = [
   { etiqueta: '0.8', valor: 0.8 },
   { etiqueta: '0.6', valor: 0.6 },
   { etiqueta: '0.4', valor: 0.4 },
+];
+const ROTACIONS = [
+  { etiqueta: '0°', valor: 0 },
+  { etiqueta: '90°', valor: 90 },
+  { etiqueta: '180°', valor: 180 },
+  { etiqueta: '270°', valor: 270 },
+];
+const SI_NO = [
+  { etiqueta: 'No', valor: false },
+  { etiqueta: 'Sí', valor: true },
 ];
 
 function midaEnKB(uri) {
@@ -56,6 +66,9 @@ function Selector({ titol, opcions, valor, onCanvi, desactivat }) {
 }
 
 export default function ProcessarScreen({ imatge }) {
+  const [retallar, setRetallar] = useState(false);
+  const [rotacio, setRotacio] = useState(0);
+  const [mirall, setMirall] = useState(false);
   const [amplada, setAmplada] = useState(800);
   const [format, setFormat] = useState(SaveFormat.JPEG);
   const [qualitat, setQualitat] = useState(0.8);
@@ -75,26 +88,67 @@ export default function ProcessarScreen({ imatge }) {
 
   const kbOriginal = imatge.fileSize ? Math.round(imatge.fileSize / 1024) : midaEnKB(imatge.uri);
 
-  // F2 · Redimensionar i convertir (demo 2a adaptada)
+  // F2 · Cadena de transformacions: retallar → rotar → mirall → redimensionar → desar
   async function processar() {
     setError('');
 
-    // Validacions abans de processar
     if (!new File(imatge.uri).exists) {
       setError('La imatge original ja no existeix (la memòria cau s\'ha buidat). Torna-la a triar o desa\'n una còpia.');
-      return;
-    }
-    if (amplada && amplada > imatge.width) {
-      setError(`No es pot ampliar: la imatge només fa ${imatge.width} px d'amplada.`);
       return;
     }
 
     setOcupat(true);
     try {
       const context = ImageManipulator.manipulate(imatge.uri);
-      if (amplada) context.resize({ width: amplada }); // l'alçada es calcula sola
+      const passos = [];
+      // Anam calculant les dimensions per validar cada pas
+      let w = imatge.width;
+      let h = imatge.height;
+
+      // 1 · Retallar un quadrat centrat (demo 2b)
+      if (retallar) {
+        const costat = Math.min(w, h);
+        const originX = Math.floor((w - costat) / 2);
+        const originY = Math.floor((h - costat) / 2);
+        if (originX < 0 || originY < 0 || originX + costat > w || originY + costat > h) {
+          throw new Error('el retall surt fora de la imatge');
+        }
+        context.crop({ originX, originY, width: costat, height: costat });
+        w = costat;
+        h = costat;
+        passos.push(`retall ${costat}×${costat}`);
+      }
+
+      // 2 · Rotar: a 90° i 270° s'intercanvien amplada i alçada
+      if (rotacio !== 0) {
+        context.rotate(rotacio);
+        if (rotacio % 180 !== 0) [w, h] = [h, w];
+        passos.push(`rotació ${rotacio}°`);
+      }
+
+      // 3 · Mirall horitzontal
+      if (mirall) {
+        context.flip(FlipType.Horizontal);
+        passos.push('mirall');
+      }
+
+      // 4 · Redimensionar (validam amb l'amplada que queda després dels passos anteriors)
+      if (amplada) {
+        if (amplada > w) {
+          setError(`No es pot ampliar: després dels passos anteriors la imatge fa ${w} px d'amplada.`);
+          return;
+        }
+        context.resize({ width: amplada });
+        h = Math.round((h * amplada) / w);
+        w = amplada;
+        passos.push(`amplada ${amplada} px`);
+      }
+
       const render = await context.renderAsync();
       const desada = await render.saveAsync({ format, compress: qualitat });
+
+      // 5 · Validar el resultat: l'amplada ha de ser l'esperada
+      const valida = desada.width === w;
 
       const nou = {
         id: Date.now().toString(),
@@ -102,8 +156,10 @@ export default function ProcessarScreen({ imatge }) {
         width: desada.width,
         height: desada.height,
         format,
-        qualitat: format === SaveFormat.PNG ? null : qualitat, // PNG no té pèrdua: ignora compress
+        qualitat: format === SaveFormat.PNG ? null : qualitat,
         kb: midaEnKB(desada.uri),
+        passos: passos.length > 0 ? passos.join(' → ') : 'sense transformacions',
+        valida,
       };
       setResultats((anteriors) => [nou, ...anteriors]);
     } catch (e) {
@@ -124,6 +180,9 @@ export default function ProcessarScreen({ imatge }) {
         </Text>
       </View>
 
+      <Selector titol="Retallar quadrat" opcions={SI_NO} valor={retallar} onCanvi={setRetallar} desactivat={ocupat} />
+      <Selector titol="Rotació" opcions={ROTACIONS} valor={rotacio} onCanvi={setRotacio} desactivat={ocupat} />
+      <Selector titol="Mirall" opcions={SI_NO} valor={mirall} onCanvi={setMirall} desactivat={ocupat} />
       <Selector titol="Amplada" opcions={AMPLADES} valor={amplada} onCanvi={setAmplada} desactivat={ocupat} />
       <Selector titol="Format" opcions={FORMATS} valor={format} onCanvi={setFormat} desactivat={ocupat} />
       <Selector
@@ -157,8 +216,8 @@ export default function ProcessarScreen({ imatge }) {
           </View>
           {resultats.map((r) => (
             <View key={r.id} style={styles.resultat}>
-              <Image source={{ uri: r.uri }} style={styles.miniatura} />
-              <View>
+              <Image source={{ uri: r.uri }} style={styles.miniatura} resizeMode="contain" />
+              <View style={styles.infoResultat}>
                 <Text style={styles.negreta}>
                   {nomFormat(r.format)} {r.qualitat !== null ? `· q ${r.qualitat}` : '· sense pèrdua'}
                 </Text>
@@ -166,6 +225,10 @@ export default function ProcessarScreen({ imatge }) {
                 <Text>
                   {r.kb ?? '?'} KB
                   {r.kb && kbOriginal ? ` (${Math.round((r.kb / kbOriginal) * 100)} % de l'original)` : ''}
+                </Text>
+                <Text style={styles.passos}>{r.passos}</Text>
+                <Text style={r.valida ? styles.ok : styles.textError}>
+                  {r.valida ? '✓ Dimensions correctes' : '✗ Dimensions inesperades'}
                 </Text>
               </View>
             </View>
@@ -195,9 +258,12 @@ const styles = StyleSheet.create({
   textBoto: { color: '#fff', fontWeight: '600' },
   error: { backgroundColor: '#fdecea', padding: 12, borderRadius: 8, gap: 8 },
   textError: { color: '#b3261e' },
+  ok: { color: '#2e8b57' },
   resultats: { gap: 10 },
   capcalera: { flexDirection: 'row', justifyContent: 'space-between' },
   enllac: { color: '#1e6fd9' },
   resultat: { flexDirection: 'row', gap: 10, alignItems: 'center', padding: 8, backgroundColor: '#f2f4f7', borderRadius: 8 },
+  infoResultat: { flex: 1 },
   negreta: { fontWeight: 'bold' },
+  passos: { color: '#555', fontSize: 12 },
 });
