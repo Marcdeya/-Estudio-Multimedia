@@ -3,6 +3,7 @@ import { View, Text, Image, Pressable, ScrollView, StyleSheet, Linking } from 'r
 import * as ImagePicker from 'expo-image-picker';
 import { File, Directory, Paths } from 'expo-file-system';
 import FitxaImatge from '../components/FitxaImatge';
+import EntradaAnimada from '../components/EntradaAnimada';
 
 export default function ImatgesScreen({ imatge, setImatge }) {
   const [missatge, setMissatge] = useState('');
@@ -116,8 +117,10 @@ export default function ImatgesScreen({ imatge, setImatge }) {
 
       {imatge ? (
         <>
-          <Image source={{ uri: imatge.uri }} style={styles.imatge} resizeMode="contain" />
-          <FitxaImatge imatge={imatge} />
+            <EntradaAnimada clau={imatge.uri} durada={2000}>
+            <Image source={{ uri: imatge.uri }} style={styles.imatge} resizeMode="contain" />
+            <FitxaImatge imatge={imatge} />
+          </EntradaAnimada>
           {!imatge.desada && (
             <Pressable style={[styles.boto, styles.botoSecundari]} onPress={desarCopia}>
               <Text style={styles.textBoto}>Desar còpia permanent</Text>
