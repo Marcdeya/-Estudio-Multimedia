@@ -213,7 +213,7 @@ export default function ProcessarScreen({ imatge }) {
       <Text style={styles.titol}>Processar</Text>
 
       <View style={styles.original}>
-        <Image source={{ uri: imatge.uri }} style={styles.miniatura} />
+        <Image source={{ uri: imatge.uri }} style={styles.miniatura} resizeMethod="resize" />
         <Text>
           Original: {imatge.width} × {imatge.height} px · {kbOriginal ?? '?'} KB
         </Text>

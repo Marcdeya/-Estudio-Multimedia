@@ -117,8 +117,14 @@ export default function ImatgesScreen({ imatge, setImatge }) {
 
       {imatge ? (
         <>
-            <EntradaAnimada clau={imatge.uri} durada={2000}>
-            <Image source={{ uri: imatge.uri }} style={styles.imatge} resizeMode="contain" />
+            <EntradaAnimada clau={imatge.uri} durada={600}>
+            <Image
+              source={{ uri: imatge.uri }}
+              style={styles.imatge}
+              resizeMode="contain"
+              resizeMethod="resize"
+              onError={(e) => setMissatge(`No s'ha pogut mostrar la imatge: ${e.nativeEvent?.error ?? 'error desconegut'}`)}
+            />
             <FitxaImatge imatge={imatge} />
           </EntradaAnimada>
           {!imatge.desada && (
