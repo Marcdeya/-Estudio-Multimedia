@@ -69,6 +69,7 @@ Escanejar el QR amb Expo Go (Android) o prémer `a` per obrir-la a l'emulador d'
 | Cancel·lar la càmera | ✅ | | "Cap foto feta" |
 | Permís de càmera denegat | ✅ | ✅ | Missatge, Reintentar i Obrir configuració |
 | Desar còpia permanent | ✅ | ✅ | La imatge passa de la memòria cau a documents/imatges |
+| Mostrar una foto de 16 Mpx després de desar-la |✅ | ✅ | Abans de la correcció quedava en gris; amb resizeMethod="resize" es mostra correctament |
 | Redimensionar a 800 px i convertir a JPEG 0.8 | ✅ | ✅ | Emulador: 800 × 1066 px, 11 KB (38 %) · Dispositiu: 800 × 1778 px, 109 KB (91 %) |
 | JPEG 0.4 | ✅ | | 9 KB (31 %) |
 | WebP 0.6 | ✅ | | 3 KB (10 %) |
@@ -98,7 +99,7 @@ Escanejar el QR amb Expo Go (Android) o prémer `a` per obrir-la a l'emulador d'
 | Font trencada (URL inexistent) | ✅ | ✅ | Estat "error", controls desactivats, Reintentar i Tornar al vídeo local |
 | Batec mentre es grava | ✅ | ✅ | Loop scale 1→1,5 i opacity 1→0,4; consola: inici / aturada |
 | Canviar de pestanya mentre es grava | ✅ | | La neteja del useEffect atura el bucle, sense avisos |
-| Entrada de la imatge | ✅ | ✅ | Fade + translateY + escala (400 ms); consola: inici / finalitzada |
+| Entrada de la imatge | ✅ | ✅ | Fade + translateY + escala (600 ms); consola: inici / finalitzada |
 | Canviar la durada de l'entrada a 2000 ms | ✅ | | L'animació es veu més lenta (canvi en directe) |
 
 
@@ -177,6 +178,7 @@ Amb una fotografia real, PNG ocupa 7 vegades més que l'original: un format sens
 - `Cannot read property 'length' of undefined` a AudioScreen: App.js no passava la prop `notes`. Solució: passar `notes` i `setNotes` des de App.js i afegir el valor per defecte `notes = []`.
 - `Element type is invalid ... got: object`: el component `PuntGravacio` s'importava abans de tenir el fitxer desat amb `export default`. Solució: desar el component amb l'export correcte.
 - El vídeo remot de prova de Google retornava **403**: l'app ho va gestionar com a error (estat `error` + Reintentar) i es va substituir per un vídeo CC0 de MDN.
+- **Imatge en gris al dispositiu després de desar-ne la còpia:** amb una foto real de 16 Mpx (3468 × 4624, 4 MB), el component `Image` no la dibuixava (a l'emulador no passava perquè la imatge de prova feia 29 KB). Solució: `resizeMethod="resize"`, que fa que Android redueixi la imatge a la mida del requadre abans de dibuixar-la, i `onError` per mostrar un missatge si no es pot carregar.
 
 ## 8. Limitacions conegudes
 
@@ -219,4 +221,6 @@ docs/captures/             captures de les proves
 
 ## 11. Vídeo de demostració
 
-(pendent: enllaç al vídeo en dispositiu, màxim 3 minuts)
+[Vídeo de demostració (2:41) — Samsung Galaxy A52, Expo Go](https://drive.google.com/file/d/1afqcvatwO-GSCmJqsTyVkZBSzcU4B2C6/view?usp=drive_link)
+
+Contingut: F1 foto amb la càmera i còpia permanent · F2 cadena de transformacions i comparativa de formats · F3 gravació i reproducció a 2× · F4 vídeo local, remot, HLS i font trencada · gestió del permís de micròfon denegat.
