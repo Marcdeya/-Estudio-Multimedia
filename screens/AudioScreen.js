@@ -8,6 +8,7 @@ import {
   setAudioModeAsync,
 } from 'expo-audio';
 import NotaVeu from '../components/NotaVeu';
+import PuntGravacio from '../components/PuntGravacio';
 
 // 65000 ms → "1:05"
 export function formatTemps(millis) {
@@ -15,7 +16,7 @@ export function formatTemps(millis) {
   return `${Math.floor(segons / 60)}:${String(segons % 60).padStart(2, '0')}`;
 }
 
-export default function AudioScreen({ notes, setNotes }) {
+export default function AudioScreen({ notes = [], setNotes }) {
   // HIGH_QUALITY: 44 100 Hz, estèreo, AAC dins .m4a (diapositiva 20)
   const gravadora = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const estatGravadora = useAudioRecorderState(gravadora); // isRecording, durationMillis
@@ -104,7 +105,7 @@ export default function AudioScreen({ notes, setNotes }) {
 
       {/* Estat de la gravació */}
       <View style={styles.estat}>
-        <View style={[styles.punt, gravant && styles.puntActiu]} />
+        <PuntGravacio actiu={gravant} />
         <Text style={styles.textEstat}>
           {permis === null ? 'Comprovant permís…' : gravant ? 'Gravant' : 'Inactiu'}
         </Text>
@@ -145,8 +146,6 @@ const styles = StyleSheet.create({
   missatge: { color: '#555', fontStyle: 'italic' },
   fila: { flexDirection: 'row', gap: 8 },
   estat: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, backgroundColor: '#f2f4f7', borderRadius: 8 },
-  punt: { width: 14, height: 14, borderRadius: 7, backgroundColor: '#bbb' },
-  puntActiu: { backgroundColor: '#d32f2f' },
   textEstat: { flex: 1, fontWeight: '600' },
   comptador: { fontSize: 20, fontVariant: ['tabular-nums'] },
   boto: { backgroundColor: '#1e6fd9', padding: 14, borderRadius: 8, alignItems: 'center' },
@@ -156,6 +155,5 @@ const styles = StyleSheet.create({
   textBoto: { color: '#fff', fontWeight: '600', fontSize: 16 },
   error: { backgroundColor: '#fdecea', padding: 12, borderRadius: 8, gap: 8 },
   textError: { color: '#b3261e' },
-  nota: { flexDirection: 'row', justifyContent: 'space-between', padding: 12, backgroundColor: '#f2f4f7', borderRadius: 8 },
   negreta: { fontWeight: 'bold' },
 });
